@@ -11,6 +11,8 @@
     
     <!-- Librería para convertir Markdown a HTML -->
     <script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
+    <!-- Limpia el HTML que genera la IA antes de mostrarlo (evita XSS) -->
+    <script src="https://cdn.jsdelivr.net/npm/dompurify@3.2.6/dist/purify.min.js"></script>
 </head>
 <body>
 
@@ -89,7 +91,7 @@
         if (rawTextDiv && htmlDiv) {
             var rawText = rawTextDiv.innerText || rawTextDiv.textContent;
             // Convierte los asteriscos de la IA en etiquetas HTML (strong, li, p)
-            var parsedHtml = marked.parse(rawText);
+            var parsedHtml = DOMPurify.sanitize(marked.parse(rawText));
             htmlDiv.innerHTML = parsedHtml;
         }
     });
