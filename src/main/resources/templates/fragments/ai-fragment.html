@@ -14,7 +14,7 @@
         document.body.addEventListener("htmx:afterSwap", function(evt) {
             var elements = evt.detail.target.querySelectorAll('.ai-markdown-content');
             elements.forEach(function(el) {
-                el.innerHTML = marked.parse(el.innerText);
+                el.innerHTML = DOMPurify.sanitize(marked.parse(el.innerText));
             });
         });
     </script>

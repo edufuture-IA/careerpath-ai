@@ -8,6 +8,8 @@
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
     <script src="https://unpkg.com/htmx.org@1.9.10"></script>
     <script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
+    <!-- Limpia el HTML que genera la IA antes de mostrarlo (evita XSS) -->
+    <script src="https://cdn.jsdelivr.net/npm/dompurify@3.2.6/dist/purify.min.js"></script>
 </head>
 <body>
 
@@ -135,7 +137,7 @@
     document.body.addEventListener("htmx:afterSwap", function(evt) {
         var elements = evt.detail.target.querySelectorAll('.ai-markdown-content');
         elements.forEach(function(el) {
-            el.innerHTML = marked.parse(el.innerText);
+            el.innerHTML = DOMPurify.sanitize(marked.parse(el.innerText));
         });
     });
 </script>
