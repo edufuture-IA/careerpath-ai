@@ -124,6 +124,8 @@
         </a>
     </div>
 
+    <div th:if="${error}" class="alert alert-error" th:text="'⚠️ ' + ${error}" style="margin-bottom: 1rem;"></div>
+
     <!-- Empty State -->
     <div th:if="${#lists.isEmpty(universities)}" class="empty-state">
         <div class="empty-state-icon">🏫</div>

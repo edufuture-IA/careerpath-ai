@@ -81,8 +81,13 @@ public class UniversityController {
     }
 
     @GetMapping("/delete/{id}")
-    public String delete(@PathVariable Long id) {
-        universityService.delete(id);
+    public String delete(@PathVariable Long id,
+                         org.springframework.web.servlet.mvc.support.RedirectAttributes ra) {
+        try {
+            universityService.delete(id);
+        } catch (pe.edu.upc.careerpath_ai.exception.ConflictoException e) {
+            ra.addFlashAttribute("error", e.getMessage());
+        }
         return "redirect:/universities";
     }
 }

@@ -12,6 +12,9 @@ import pe.edu.upc.careerpath_ai.model.TestResult;
 import pe.edu.upc.careerpath_ai.model.User;
 import pe.edu.upc.careerpath_ai.service.AIService;
 import pe.edu.upc.careerpath_ai.service.TestService;
+import pe.edu.upc.careerpath_ai.service.UserService;
+import pe.edu.upc.careerpath_ai.model.Institution;
+import java.util.Optional;
 
 import java.util.List;
 
@@ -24,7 +27,8 @@ class AIControllerTest {
 
     private final AIService ai = mock(AIService.class);
     private final TestService tests = mock(TestService.class);
-    private final AIController controller = new AIController(ai, tests);
+    private final UserService users = mock(UserService.class);
+    private final AIController controller = new AIController(ai, tests, users);
 
     private Authentication as(String user, String role) {
         return new UsernamePasswordAuthenticationToken(user, "x", List.of(new SimpleGrantedAuthority(role)));
@@ -79,10 +83,27 @@ class AIControllerTest {
 
     @Test
     void elDocentePuedeVerElAnalisisPeroOtroAlumnoNo() {
-        resultOf("ana@upc.edu.pe");
+        Institution colegio = Institution.builder().id(7L).build();
+        TestResult r = new TestResult();
+        r.setStudent(User.builder().username("ana@upc.edu.pe").institution(colegio).build());
+        when(tests.findById(1L)).thenReturn(r);
+        when(users.findByUsername("profe@upc.edu.pe"))
+                .thenReturn(Optional.of(User.builder().username("profe@upc.edu.pe").institution(colegio).build()));
         when(ai.generateAnalysis(any())).thenReturn("analisis");
 
         assertEquals(200, controller.analyzeResult(request(null), as("profe@upc.edu.pe", "ROLE_DOCENTE")).getStatusCode().value());
         assertEquals(403, controller.analyzeResult(request(null), as("beto@upc.edu.pe", "ROLE_ESTUDIANTE")).getStatusCode().value());
+    }
+
+    @Test
+    void docenteDeOtraInstitucionNoVeElAnalisis() {
+        TestResult r = new TestResult();
+        r.setStudent(User.builder().username("ana@upc.edu.pe").institution(Institution.builder().id(7L).build()).build());
+        when(tests.findById(1L)).thenReturn(r);
+        when(users.findByUsername("otro@upc.edu.pe"))
+                .thenReturn(Optional.of(User.builder().username("otro@upc.edu.pe").institution(Institution.builder().id(9L).build()).build()));
+
+        assertEquals(403, controller.analyzeResult(request(null), as("otro@upc.edu.pe", "ROLE_DOCENTE")).getStatusCode().value());
+        verify(ai, never()).generateAnalysis(any());
     }
 }

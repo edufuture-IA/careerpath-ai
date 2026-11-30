@@ -11,6 +11,8 @@ import pe.edu.upc.careerpath_ai.dto.AIChatRequest;
 import pe.edu.upc.careerpath_ai.model.TestResult;
 import pe.edu.upc.careerpath_ai.service.AIService;
 import pe.edu.upc.careerpath_ai.service.TestService;
+import pe.edu.upc.careerpath_ai.service.UserService;
+import pe.edu.upc.careerpath_ai.util.TeacherScope;
 
 import java.util.Map;
 
@@ -23,6 +25,7 @@ public class AIController {
 
     private final AIService aiService;
     private final TestService testService;
+    private final UserService userService;
     private final DailyQuota chatQuota = new DailyQuota();
 
     @Value("${ai.chat-limit-per-user:20}")
@@ -32,7 +35,7 @@ public class AIController {
     @PostMapping("/analyze")
     public ResponseEntity<?> analyzeResult(@RequestBody AIChatRequest request, Authentication auth) {
         TestResult result = testService.findById(request.getTestResultId());
-        if (!isOwner(result, auth) && !hasRole(auth, "ROLE_DOCENTE") && !hasRole(auth, "ROLE_ADMIN")) {
+        if (!isOwner(result, auth) && !isTeacherOf(result, auth) && !hasRole(auth, "ROLE_ADMIN")) {
             return forbidden();
         }
         String analysis = aiService.generateAnalysis(result);
@@ -62,6 +65,14 @@ public class AIController {
     private boolean isOwner(TestResult result, Authentication auth) {
         return result.getStudent() != null && auth != null
                 && result.getStudent().getUsername().equals(auth.getName());
+    }
+
+    // Un docente solo ve el analisis de alumnos de su institución
+    private boolean isTeacherOf(TestResult result, Authentication auth) {
+        if (!hasRole(auth, "ROLE_DOCENTE")) return false;
+        return userService.findByUsername(auth.getName())
+                .map(t -> TeacherScope.canSee(t, result.getStudent()))
+                .orElse(false);
     }
 
     private boolean hasRole(Authentication auth, String role) {

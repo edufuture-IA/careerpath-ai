@@ -131,7 +131,8 @@ public class InstitutionController {
     }
 
     @GetMapping("/classrooms/delete/{id}")
-    public String deleteClassroom(@PathVariable Long id) {
+    public String deleteClassroom(@PathVariable Long id, Authentication auth) {
+        requireOwnClassroom(auth, id);
         institutionService.deleteClassroom(id);
         return "redirect:/institution/dashboard?classroomDeleted";
     }
@@ -165,13 +166,15 @@ public class InstitutionController {
     // ALUMNOS EN AULA
     // =====================================================
     @PostMapping("/classrooms/{id}/assign")
-    public String assignStudent(@PathVariable Long id, @RequestParam Long studentId) {
+    public String assignStudent(@PathVariable Long id, @RequestParam Long studentId, Authentication auth) {
+        requireOwnClassroom(auth, id);
         institutionService.assignStudentToClassroom(id, studentId);
         return "redirect:/institution/classrooms/" + id + "?assigned";
     }
 
     @GetMapping("/classrooms/{id}/remove/{studentId}")
-    public String removeStudent(@PathVariable Long id, @PathVariable Long studentId) {
+    public String removeStudent(@PathVariable Long id, @PathVariable Long studentId, Authentication auth) {
+        requireOwnClassroom(auth, id);
         institutionService.removeStudentFromClassroom(id, studentId);
         return "redirect:/institution/classrooms/" + id + "?removed";
     }
@@ -180,13 +183,15 @@ public class InstitutionController {
     // DOCENTES EN AULA
     // =====================================================
     @PostMapping("/classrooms/{id}/assign-teacher")
-    public String assignTeacher(@PathVariable Long id, @RequestParam Long teacherId) {
+    public String assignTeacher(@PathVariable Long id, @RequestParam Long teacherId, Authentication auth) {
+        requireOwnClassroom(auth, id);
         institutionService.assignTeacherToClassroom(id, teacherId);
         return "redirect:/institution/classrooms/" + id + "?teacherAssigned";
     }
 
     @GetMapping("/classrooms/{id}/remove-teacher/{teacherId}")
-    public String removeTeacher(@PathVariable Long id, @PathVariable Long teacherId) {
+    public String removeTeacher(@PathVariable Long id, @PathVariable Long teacherId, Authentication auth) {
+        requireOwnClassroom(auth, id);
         institutionService.removeTeacherFromClassroom(id, teacherId);
         return "redirect:/institution/classrooms/" + id + "?teacherRemoved";
     }
@@ -311,5 +316,22 @@ public class InstitutionController {
     private String csv(String value) {
         if (value == null) return "\"\"";
         return "\"" + value.replace("\"", "\"\"") + "\"";
+    }
+
+    // Un colegio solo puede modificar aulas de su propia institución
+    private void requireOwnClassroom(Authentication auth, Long classroomId) {
+        User admin;
+        try {
+            admin = requireAdminWithInstitution(auth);
+        } catch (IllegalStateException e) {
+            throw new org.springframework.web.server.ResponseStatusException(
+                    org.springframework.http.HttpStatus.FORBIDDEN, "Tu cuenta no tiene institución");
+        }
+        boolean own = institutionService.classrooms(admin.getInstitution().getId()).stream()
+                .anyMatch(c -> c.getId().equals(classroomId));
+        if (!own) {
+            throw new org.springframework.web.server.ResponseStatusException(
+                    org.springframework.http.HttpStatus.FORBIDDEN, "El aula no pertenece a tu institución");
+        }
     }
 }

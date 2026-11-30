@@ -26,7 +26,7 @@
     </div>
 
     <!-- Alerta de error (si intentan comparar sin seleccionar o recargan la página) -->
-    <div th:if="${error}" class="alert alert-error" th:text="${error}" style="margin-bottom: 1rem;"></div>
+    <div th:if="${error}" class="alert alert-error" th:text="'⚠️ ' + ${error}" style="margin-bottom: 1rem;"></div>
 
     <!-- Buscador -->
     <div class="card" style="margin-bottom:1.5rem;">
