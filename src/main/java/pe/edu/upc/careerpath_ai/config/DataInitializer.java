@@ -292,6 +292,13 @@ public class DataInitializer implements CommandLineRunner {
                 userRepository.save(u);
             }
         });
+        // El docente demo pertenece al mismo colegio (un docente solo ve alumnos de su institución)
+        userRepository.findByUsername("docente@upc.edu.pe").ifPresent(u -> {
+            if (u.getInstitution() == null) {
+                u.setInstitution(school);
+                userRepository.save(u);
+            }
+        });
         System.out.println("✅ COLEGIO creado: colegio@demo.edu.pe / colegio123 (codigo DEMO2026)");
     }
 

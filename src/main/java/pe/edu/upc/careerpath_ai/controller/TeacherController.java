@@ -13,6 +13,9 @@ import pe.edu.upc.careerpath_ai.model.User;
 import pe.edu.upc.careerpath_ai.service.ExportService;
 import pe.edu.upc.careerpath_ai.service.TestService;
 import pe.edu.upc.careerpath_ai.service.UserService;
+import pe.edu.upc.careerpath_ai.util.TeacherScope;
+import org.springframework.http.HttpStatus;
+import org.springframework.web.server.ResponseStatusException;
 
 import java.io.IOException;
 import java.util.*;
@@ -44,8 +47,13 @@ public class TeacherController {
         User currentUser = userService.findByUsername(auth.getName())
                 .orElseThrow(() -> new RuntimeException("Usuario no encontrado"));
 
-        List<TestResult> allResults = testService.findAll();
-        List<User> students = userService.findByRole(Role.ESTUDIANTE);
+        // Solo alumnos (y sus tests) de la misma institución del docente
+        List<TestResult> allResults = testService.findAll().stream()
+                .filter(r -> TeacherScope.canSee(currentUser, r.getStudent()))
+                .collect(Collectors.toList());
+        List<User> students = userService.findByRole(Role.ESTUDIANTE).stream()
+                .filter(st -> TeacherScope.canSee(currentUser, st))
+                .collect(Collectors.toList());
 
         // Filtro por búsqueda
         if (search != null && !search.isBlank()) {
@@ -123,6 +131,7 @@ public class TeacherController {
                 .orElseThrow(() -> new RuntimeException("Usuario no encontrado"));
 
         User student = userService.findById(id);
+        checkScope(currentUser, student);
         List<TestResult> results = testService.findByStudent(student);
 
         model.addAttribute("user", currentUser);
@@ -135,14 +144,18 @@ public class TeacherController {
     // EXPORT INDIVIDUAL
     // =====================================================
     @GetMapping("/export/pdf/{id}")
-    public void exportPdf(@PathVariable Long id, HttpServletResponse response) throws IOException {
+    public void exportPdf(@PathVariable Long id, HttpServletResponse response,
+                          Authentication auth) throws IOException {
         TestResult result = testService.findById(id);
+        checkScope(currentTeacher(auth), result.getStudent());
         exportService.exportTestResultToPdf(result, response);
     }
 
     @GetMapping("/export/word/{id}")
-    public void exportWord(@PathVariable Long id, HttpServletResponse response) throws IOException {
+    public void exportWord(@PathVariable Long id, HttpServletResponse response,
+                           Authentication auth) throws IOException {
         TestResult result = testService.findById(id);
+        checkScope(currentTeacher(auth), result.getStudent());
         exportService.exportTestResultToWord(result, response);
     }
 
@@ -151,10 +164,18 @@ public class TeacherController {
     // =====================================================
     @PostMapping("/export/bulk")
     @Transactional(readOnly = true)
-    public void exportBulk(@RequestParam("ids") List<Long> ids, HttpServletResponse response) throws IOException {
+    public void exportBulk(@RequestParam("ids") List<Long> ids, HttpServletResponse response,
+                           Authentication auth) throws IOException {
         if (ids == null || ids.isEmpty()) {
             response.sendError(400, "No se seleccionaron reportes");
             return;
+        }
+        User teacher = currentTeacher(auth);
+        List<TestResult> selected = new ArrayList<>();
+        for (Long id : ids) {
+            TestResult r = testService.findById(id);
+            checkScope(teacher, r.getStudent());
+            selected.add(r);
         }
 
         response.setContentType("application/zip");
@@ -162,8 +183,7 @@ public class TeacherController {
                 "attachment; filename=reportes_vocacionales_" + System.currentTimeMillis() + ".zip");
 
         try (ZipOutputStream zos = new ZipOutputStream(response.getOutputStream())) {
-            for (Long id : ids) {
-                TestResult result = testService.findById(id);
+            for (TestResult result : selected) {
                 byte[] pdf = exportService.generatePdfBytes(result);
 
                 // Nombre seguro: nombre del alumno, sin caracteres raros
@@ -176,6 +196,18 @@ public class TeacherController {
                 zos.write(pdf);
                 zos.closeEntry();
             }
+        }
+    }
+
+    private User currentTeacher(Authentication auth) {
+        return userService.findByUsername(auth.getName())
+                .orElseThrow(() -> new RuntimeException("Usuario no encontrado"));
+    }
+
+    // Un docente no puede ver alumnos de otra institución
+    private void checkScope(User teacher, User student) {
+        if (!TeacherScope.canSee(teacher, student)) {
+            throw new ResponseStatusException(HttpStatus.FORBIDDEN, "El alumno no pertenece a tu institución");
         }
     }
 }

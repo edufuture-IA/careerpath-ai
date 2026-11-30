@@ -21,7 +21,8 @@ class UniversityOwnInfoTest {
 
     private final UniversityRepository universities = mock(UniversityRepository.class);
     private final TestResultRepository results = mock(TestResultRepository.class);
-    private final UniversityServiceImpl service = new UniversityServiceImpl(universities, results);
+    private final UniversityServiceImpl service = new UniversityServiceImpl(universities, results,
+            mock(pe.edu.upc.careerpath_ai.repository.UserRepository.class));
 
     @Test
     void editarDatosPropiosNoCambiaElNombre() {

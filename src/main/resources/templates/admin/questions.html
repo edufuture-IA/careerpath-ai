@@ -21,6 +21,7 @@
     <div th:if="${param.created}" class="alert alert-success">✅ Pregunta creada correctamente.</div>
     <div th:if="${param.updated}" class="alert alert-success">✏️ Pregunta actualizada correctamente.</div>
     <div th:if="${param.deleted}" class="alert alert-success">🗑️ Pregunta eliminada correctamente.</div>
+    <div th:if="${error}" class="alert alert-error" th:text="'⚠️ ' + ${error}"></div>
 
     <!-- Formulario para nueva pregunta -->
     <div class="card" style="margin-bottom:2rem;">

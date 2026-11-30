@@ -166,8 +166,12 @@ public class CareerController {
     }
 
     @GetMapping("/delete/{id}")
-    public String delete(@PathVariable Long id) {
-        careerService.delete(id);
+    public String delete(@PathVariable Long id, RedirectAttributes ra) {
+        try {
+            careerService.delete(id);
+        } catch (pe.edu.upc.careerpath_ai.exception.ConflictoException e) {
+            ra.addFlashAttribute("error", e.getMessage());
+        }
         return "redirect:/careers";
     }
 }

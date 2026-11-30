@@ -56,7 +56,14 @@ public class CareerServiceImpl implements CareerService {
     }
 
     @Override
-    public void delete(Long id) { careerRepository.deleteById(id); }
+    public void delete(Long id) {
+        Long usos = careerRepository.countUsages(id);
+        if (usos != null && usos > 0) {
+            throw new pe.edu.upc.careerpath_ai.exception.ConflictoException(
+                    "No se puede eliminar esta carrera porque ya está asignada a una universidad o guardada como favorita. Solo se pueden eliminar carreras nuevas.");
+        }
+        careerRepository.deleteById(id);
+    }
 
     @Override
     public List<Career> findAllById(List<Long> ids) {
