@@ -222,9 +222,14 @@ public class AdminController {
     }
 
     @GetMapping("/questions/delete/{id}")
-    public String deleteQuestion(@PathVariable Long id,
+    public String deleteQuestion(@PathVariable Long id, RedirectAttributes ra,
                                  Authentication auth, HttpServletRequest request) {
-        questionService.delete(id);
+        try {
+            questionService.delete(id);
+        } catch (pe.edu.upc.careerpath_ai.exception.ConflictoException e) {
+            ra.addFlashAttribute("error", e.getMessage());
+            return "redirect:/admin/questions";
+        }
         activityLogService.log("DELETE_QUESTION",
                 "Eliminó pregunta ID: " + id, auth.getName(), "ADMIN", request.getRemoteAddr());
         return "redirect:/admin/questions?deleted";

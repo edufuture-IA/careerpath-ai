@@ -19,6 +19,7 @@ public class UniversityServiceImpl implements UniversityService {
 
     private final UniversityRepository universityRepository;
     private final TestResultRepository testResultRepository;
+    private final pe.edu.upc.careerpath_ai.repository.UserRepository userRepository;
 
     @Override
     public List<University> findAll() { return universityRepository.findAll(); }
@@ -39,7 +40,13 @@ public class UniversityServiceImpl implements UniversityService {
     }
 
     @Override
-    public void delete(Long id) { universityRepository.deleteById(id); }
+    public void delete(Long id) {
+        if (userRepository.existsByUniversity_Id(id)) {
+            throw new pe.edu.upc.careerpath_ai.exception.ConflictoException(
+                    "No se puede eliminar esta universidad porque ya está asignada a una cuenta. Solo se pueden eliminar universidades nuevas.");
+        }
+        universityRepository.deleteById(id);
+    }
 
     @Override
     public List<University> findAllById(List<Long> ids) {

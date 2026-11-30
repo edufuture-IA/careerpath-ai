@@ -11,5 +11,8 @@ public interface UserRepository extends JpaRepository<User, Long> {
     Optional<User> findByUsername(String username);
     List<User> findByRole(Role role);
     boolean existsByUsername(String username);
+
+    // Universidad asignada a alguna cuenta de usuario
+    boolean existsByUniversity_Id(Long universityId);
     long countByRoleAndCreatedAtBetween(Role role, LocalDateTime from, LocalDateTime to);
 }

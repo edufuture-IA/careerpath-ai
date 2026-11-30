@@ -24,7 +24,13 @@ public class QuestionServiceImpl implements QuestionService {
     @Override public void save(Question q) { questionRepository.save(q); }
 
     @Override
-    public void delete(Long id) { questionRepository.deleteById(id); }
+    public void delete(Long id) {
+        if (questionRepository.isAnswered(id)) {
+            throw new pe.edu.upc.careerpath_ai.exception.ConflictoException(
+                    "No se puede eliminar esta pregunta porque ya fue respondida en tests. Solo se pueden eliminar preguntas nuevas.");
+        }
+        questionRepository.deleteById(id);
+    }
 
     @Override
     public Question findById(Long id) {
